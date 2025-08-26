@@ -2,6 +2,7 @@
 
 from argparse import ArgumentParser
 from datetime import datetime
+from math import floor
 from typing import List
 
 from dotenv import load_dotenv
@@ -47,9 +48,10 @@ def main():
     argument_parser.add_argument("--origins", type = str, default = "origins.csv", help = "The CSV file containing the origins and their coordinates")
     argument_parser.add_argument("-o", "--out", type = str, help = "The CSV file to which to write the results")
     argument_parser.add_argument("--destinations", type = str, default = "destinations.csv", help = "The CSV file containing the destinations and their coordinates")
+    argument_parser.add_argument("--arrival-time", type = float, default = 8.0, help = "The time of day at which to arrive in decimal hours.")
     arguments = argument_parser.parse_args()
     travel_date = datetime.fromisoformat(arguments.travel_date)
-    arrival_time = datetime(travel_date.year, travel_date.month, travel_date.day, 8) # TODO make configurable
+    arrival_time = datetime(travel_date.year, travel_date.month, travel_date.day, floor(arguments.arrival_time), int(60 * (arguments.arrival_time - floor(arguments.arrival_time))))
     if len(arguments.addresses) > 0:
         origins = DataFrame({ "address": arguments.addresses })
     else:
