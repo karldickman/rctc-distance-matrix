@@ -18,6 +18,7 @@ class GeocodingException(Exception):
     ...
 
 type Accuracy = Literal["fast"] | Literal["accurate"]
+type EndOfTrip = Literal["arrival"] | Literal["departure"]
 type LngLat = Tuple[float, float]
 
 def lng_lat_to_url_arg(coordinates: LngLat) -> str:
@@ -29,6 +30,11 @@ def parse_lat_lng(text: str) -> LngLat:
     except:
         raise ValueError(f"Invalid coordinate {text}")
     return float(lng), float(lat)
+
+def datetime_to_int_seconds(value: datetime) -> int:
+    "Converts a `datetime` to integer seconds since January 1, 1970."
+    epoch = datetime(1970, 1, 1)
+    return int((value - epoch).total_seconds())
 
 class DistanceMatrixCaller(object):
     "Makes calls to the Distance Matrix API."
@@ -55,19 +61,18 @@ class DistanceMatrixCaller(object):
         self.geocode_api_keys = geocode_api_keys
         self.max_dimensions = 1
 
-    def distance_matrix_url(self, origins: List[LngLat], destinations: List[LngLat], arrival_time: datetime, accuracy: Accuracy) -> str:
-        epoch = datetime(1970, 1, 1)
+    def distance_matrix_url(self, origins: List[LngLat], destinations: List[LngLat], desired_time: datetime, end_of_trip: EndOfTrip, accuracy: Accuracy) -> str:
         arguments = OrderedDict[str, str | int](
             origins = "|".join(map(lng_lat_to_url_arg, origins)),
             destinations = "|".join(map(lng_lat_to_url_arg, destinations)),
             traffic_model = "pessimistic",
-            arrival_time = int((arrival_time - epoch).total_seconds()),
             key = self.distance_matrix_api_keys[accuracy],
         )
+        arguments[f"{end_of_trip}_time"] = datetime_to_int_seconds(desired_time)
         return self.get_domain(accuracy) + "/maps/api/distancematrix/json?" + urlencode(arguments)
 
-    def distance_matrix(self, origins: List[LngLat], destinations: List[LngLat], arrival_time: datetime, accuracy: Accuracy) -> DataFrame:
-        url = self.distance_matrix_url(origins, destinations, arrival_time, accuracy)
+    def distance_matrix(self, origins: List[LngLat], destinations: List[LngLat], desired_time: datetime, end_of_trip: EndOfTrip, accuracy: Accuracy) -> DataFrame:
+        url = self.distance_matrix_url(origins, destinations, desired_time, end_of_trip, accuracy)
         response = requests.get(url)
         content = json.loads(response.content.decode("utf-8"))
         if content["status"] != "OK":
@@ -94,14 +99,14 @@ class DistanceMatrixCaller(object):
         data["speed_mph"] = data["distance_mi"] / data["duration_min"] * 60
         return data
 
-    def distance_matrix_chunked(self, origins: List[LngLat], destinations: List[LngLat], arrival_time: datetime, accuracy: Accuracy) -> DataFrame:
+    def distance_matrix_chunked(self, origins: List[LngLat], destinations: List[LngLat], desired_time: datetime, end_of_trip: EndOfTrip, accuracy: Accuracy) -> DataFrame:
         results: List[DataFrame] = []
         for destination in destinations:
             start = 0
             end = min(self.max_dimensions, len(origins))
             while start < len(origins):
                 chunk = origins[start:end]
-                matrix = self.distance_matrix(chunk, [destination], arrival_time, accuracy)
+                matrix = self.distance_matrix(chunk, [destination], desired_time, end_of_trip, accuracy)
                 results.append(matrix)
                 start += self.max_dimensions
                 end = min(end + self.max_dimensions, len(origins))
