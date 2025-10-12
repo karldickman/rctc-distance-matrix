@@ -12,13 +12,24 @@ from DistanceMatrixCaller import Accuracy, distance_matrix_caller_from_env, Dist
 
 def analyze(caller: DistanceMatrixCaller, origins: DataFrame, destinations: DataFrame, desired_time: datetime, end_of_trip: EndOfTrip, accuracy: Accuracy) -> DataFrame:
     # Geocode addresses
-    origin_addresses: List[str] = origins["address"].to_list()
-    geocoded_addresses = caller.geocode(origin_addresses, accuracy)
-    origins = origins.merge(geocoded_addresses, how = "left", on = ["address"]) # type: ignore
-    # Convert coordinates to LngLat
-    origin_coordinates: List[LngLat] = origins["coordinates"].to_list()
-    destination_coordinates: List[LngLat] = [(float(row["longitude"]), float(row["latitude"])) for _, row in destinations.iterrows()] # type: ignore
-    destinations["coordinates"] = destination_coordinates
+    if set(["longitude", "latitude"]).issubset(origins.columns):
+        origin_coordinates: List[LngLat] = [(float(row["longitude"]), float(row["latitude"])) for _, row in origins.iterrows()] # type: ignore
+        origins["coordinates"] = origin_coordinates
+    else:
+        origin_addresses: List[str] = origins["address"].to_list()
+        geocoded_addresses = caller.geocode(origin_addresses, accuracy)
+        origins = origins.merge(geocoded_addresses, how = "left", on = ["address"]) # type: ignore
+        # Convert coordinates to LngLat
+        origin_coordinates: List[LngLat] = origins["coordinates"].to_list()
+    if set(["longitude", "latitude"]).issubset(destinations.columns):
+        destination_coordinates: List[LngLat] = [(float(row["longitude"]), float(row["latitude"])) for _, row in destinations.iterrows()] # type: ignore
+        destinations["coordinates"] = destination_coordinates
+    else:
+        destination_addresses: List[str] = destinations["address"].to_list()
+        geocoded_addresses = caller.geocode(destination_addresses, accuracy)
+        destinations = destinations.merge(geocoded_addresses, how = "left", on = ["address"])
+        # Convert coordinates to LngLat
+        destination_coordinates: List[LngLat] = destinations["coordinates"].to_list()
     # Call API
     distance_matrix = caller.distance_matrix_chunked(origin_coordinates, destination_coordinates, desired_time, end_of_trip, "accurate")
     # Merge distance matrix with origin and destination
