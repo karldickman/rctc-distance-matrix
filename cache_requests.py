@@ -1,7 +1,7 @@
 from hashlib import md5
 from io import TextIOWrapper
 import json
-from os import path
+from os import mkdir, path
 import requests
 from requests import Response
 
@@ -36,6 +36,8 @@ def get(url: str, *args, **kwargs) -> Response: #type: ignore
     """
     key = md5(url.encode("utf-8")).hexdigest()
     cache_file_path = path.join(CACHE_DIRECTORY, key)
+    if not path.exists(CACHE_DIRECTORY):
+        mkdir(CACHE_DIRECTORY)
     try:
         with open(cache_file_path, "r") as cache_file:
             return deserialize_response(cache_file)
