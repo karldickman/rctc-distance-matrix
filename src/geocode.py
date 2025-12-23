@@ -18,6 +18,8 @@ def main():
     # Call API
     caller = distance_matrix_caller_from_env()
     if not arguments.file:
+        if not arguments.address:
+            argument_parser.error("Must provide at least one address when not reading input from a file.")
         response = caller.geocode(arguments.address, "accurate")
         print(response["coordinates"][0]) # type: ignore
         return
@@ -29,6 +31,7 @@ def main():
     geocoded = concat([geocoded, coordinates], axis = 1)
     geocoded = geocoded.drop(columns = ["coordinates"])
     geocoded = address_df.merge(geocoded, on = ["address"], how = "left")
+    geocoded = geocoded.drop_duplicates()
     if arguments.out:
         geocoded.to_csv(arguments.out, index = False)
     else:
