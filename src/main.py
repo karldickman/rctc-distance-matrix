@@ -38,7 +38,7 @@ def analyze(caller: DistanceMatrixCaller, origins: DataFrame, destinations: Data
     origin_coordinates = get_coordinates(origins)
     destination_coordinates = get_coordinates(destinations)
     # Call API
-    distance_matrix = caller.distance_matrix_chunked(origin_coordinates, destination_coordinates, desired_time, end_of_trip, "accurate")
+    distance_matrix = caller.distance_matrix_chunked(origin_coordinates, destination_coordinates, desired_time, end_of_trip, accuracy)
     # Merge distance matrix with origin and destination
     origins = origins.rename(columns = {
         "address": "origin_address",
