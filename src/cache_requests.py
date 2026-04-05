@@ -24,6 +24,20 @@ def serialize_response(response: Response) -> str:
         "content": response.text,
     })
 
+def hash(url: str) -> str:
+    return md5(url.encode("utf-8")).hexdigest()
+
+def get_cache_file_path(url: str) -> str:
+    key = hash(url)
+    cache_file_path = path.join(CACHE_DIRECTORY, key)
+    if not path.exists(CACHE_DIRECTORY):
+        mkdir(CACHE_DIRECTORY)
+    return cache_file_path
+
+def cache_exists(url: str) -> bool:
+    cache_file_path = get_cache_file_path(url)
+    return path.exists(cache_file_path)
+
 def get(url: str, *args, **kwargs) -> Response: #type: ignore
     r"""Sends a GET request.
 
@@ -34,10 +48,7 @@ def get(url: str, *args, **kwargs) -> Response: #type: ignore
     :return: :class:`Response <Response>` object
     :rtype: requests.Response
     """
-    key = md5(url.encode("utf-8")).hexdigest()
-    cache_file_path = path.join(CACHE_DIRECTORY, key)
-    if not path.exists(CACHE_DIRECTORY):
-        mkdir(CACHE_DIRECTORY)
+    cache_file_path = get_cache_file_path(url)
     try:
         with open(cache_file_path, "r") as cache_file:
             return deserialize_response(cache_file)

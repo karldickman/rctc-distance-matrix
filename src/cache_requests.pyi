@@ -3,6 +3,8 @@ from requests.api import _HeadersMapping # type: ignore
 from requests.sessions import RequestsCookieJar, _Auth, _Cert, _Data, _Files, _HooksInput, _Params, _TextMapping, _Timeout, _Verify # type: ignore
 from _typeshed import Incomplete
 
+def cache_exists(url: str) -> bool: ...
+
 def get(
     url: str | bytes,
     params: _Params | None = None,

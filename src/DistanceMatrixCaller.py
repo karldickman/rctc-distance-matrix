@@ -112,6 +112,22 @@ class DistanceMatrixCaller(object):
                 end = min(end + self.max_dimensions, len(origins))
         return self.get_shortest_trip(pd.concat(results)) # type: ignore
 
+    def estimate_cost(self, origins: List[LngLat], destinations: List[LngLat], desired_time: datetime, end_of_trip: EndOfTrip, accuracy: Accuracy) -> Tuple[int, int]:
+        count_cached = 0
+        count_to_fetch = 0
+        for destination in destinations:
+            start = 0
+            end = min(self.max_dimensions, len(origins))
+            while start < len(origins):
+                chunk = origins[start:end]
+                url = self.distance_matrix_url(chunk, [destination], desired_time, end_of_trip, accuracy)
+                cache_exists = requests.cache_exists(url)
+                count_cached += cache_exists
+                count_to_fetch += not cache_exists
+                start += self.max_dimensions
+                end = min(end + self.max_dimensions, len(origins))
+        return count_cached, count_to_fetch
+
     def geocode_url(self, address: str, accuracy: Accuracy) -> str:
         arguments = OrderedDict[str, str](address = address, key = self.geocode_api_keys[accuracy])
         return self.get_domain(accuracy) + "/maps/api/geocode/json?" + urlencode(arguments)
