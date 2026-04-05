@@ -96,7 +96,7 @@ class DistanceMatrixCaller(object):
             "distance_mi": distance_mi,
             "duration_min": duration_min,
         })
-        data["speed_mph"] = data["distance_mi"] / data["duration_min"] * 60
+        data.loc[:, "speed_mph"] = data["distance_mi"] / data["duration_min"] * 60
         return data
 
     def distance_matrix_chunked(self, origins: List[LngLat], destinations: List[LngLat], desired_time: datetime, end_of_trip: EndOfTrip, accuracy: Accuracy) -> DataFrame:
